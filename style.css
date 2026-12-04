@@ -226,3 +226,55 @@ body {
   transform: scale(0.95);
 }
 
+
+
+/* 우선순위 선택 셀렉트 */
+#prioritySelect {
+  padding: 0 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 2px solid #e7eaf3;
+  border-radius: 14px;
+  background-color: #fafbfe;
+  color: #262936;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#prioritySelect:focus {
+  border-color: #5b7cfa;
+  background-color: #ffffff;
+}
+
+/* 할 일 내부 텍스트 + 우선순위 배지 묶음 */
+.todo-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.priority-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.priority-high {
+  background-color: #ffe8e8;
+  color: #d63636;
+}
+
+.priority-medium {
+  background-color: #fff3d6;
+  color: #9c6600;
+}
+
+.priority-low {
+  background-color: #e8f0ff;
+  color: #3b5bdb;
+}

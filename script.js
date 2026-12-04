@@ -1,4 +1,47 @@
+const STORAGE_KEY = "todoPlannerItems_v1";
+
 let currentFilter = "all";
+let todos = [];
+
+// 기본 초기 할 일 (localStorage가 비어 있을 때만 사용)
+const defaultTodos = [
+  { id: 1, text: "JavaScript 공부하기", priority: "high", completed: false },
+  { id: 2, text: "과제 제출하기", priority: "medium", completed: false }
+];
+
+// 우선순위 코드를 한글 라벨로 변환
+function getPriorityLabel(priority) {
+  if (priority === "high") {
+    return "높음";
+  }
+  if (priority === "low") {
+    return "낮음";
+  }
+  return "보통";
+}
+
+// localStorage에 현재 todos 배열 저장
+function saveTodos() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+}
+
+// localStorage에서 todos 배열 불러오기
+function loadTodos() {
+  let saved = localStorage.getItem(STORAGE_KEY);
+
+  if (saved === null) {
+    todos = defaultTodos.slice();
+    saveTodos();
+    return;
+  }
+
+  try {
+    let parsed = JSON.parse(saved);
+    todos = Array.isArray(parsed) ? parsed : defaultTodos.slice();
+  } catch (error) {
+    todos = defaultTodos.slice();
+  }
+}
 
 // 오늘 날짜를 헤더 배지에 표시
 function renderTodayDate() {
@@ -16,66 +59,103 @@ function renderTodayDate() {
   badge.textContent = month + "월 " + date + "일 (" + dayName + ") 일정";
 }
 
-// 전체 / 완료 개수 갱신
+// 전체 / 완료 개수 갱신 (필터와 무관하게 전체 todos 기준)
 function updateCount() {
-  let allItems = document.querySelectorAll("#todoList li");
-  let completedItems = document.querySelectorAll("#todoList li.completed");
+  let total = todos.length;
+  let completed = 0;
 
-  let total = allItems.length;
-  let completed = completedItems.length;
+  for (let i = 0; i < todos.length; i++) {
+    if (todos[i].completed) {
+      completed++;
+    }
+  }
 
   document.querySelector("#todoCount").textContent =
     "전체 " + total + "개 / 완료 " + completed + "개";
 }
 
-// 선택한 필터(전체 / 진행중 / 완료)에 따라 목록 표시
-function applyFilter() {
-  let items = document.querySelectorAll("#todoList li");
-
-  for (let i = 0; i < items.length; i++) {
-    let isCompleted = items[i].classList.contains("completed");
-
-    if (currentFilter === "all") {
-      items[i].style.display = "flex";
-    } else if (currentFilter === "active") {
-      items[i].style.display = isCompleted ? "none" : "flex";
-    } else if (currentFilter === "completed") {
-      items[i].style.display = isCompleted ? "flex" : "none";
+// 완료 상태 토글
+function toggleTodo(id) {
+  for (let i = 0; i < todos.length; i++) {
+    if (todos[i].id === id) {
+      todos[i].completed = !todos[i].completed;
+      break;
     }
   }
+  saveTodos();
+  renderTodos();
 }
 
-// 각 할 일 항목(li)에 완료 토글과 삭제 버튼 연결
-function setupTodoItem(liElement, text) {
-  liElement.textContent = "";
-  liElement.classList.add("todo-item");
+// 할 일 삭제
+function deleteTodo(id) {
+  let nextTodos = [];
+  for (let i = 0; i < todos.length; i++) {
+    if (todos[i].id !== id) {
+      nextTodos.push(todos[i]);
+    }
+  }
+  todos = nextTodos;
+  saveTodos();
+  renderTodos();
+}
 
-  let span = document.createElement("span");
-  span.classList.add("todo-text");
-  span.textContent = text;
+// 현재 필터에 맞춰 화면에 목록 렌더링
+function renderTodos() {
+  let listEl = document.querySelector("#todoList");
+  listEl.textContent = "";
 
-  span.addEventListener("click", function () {
-    liElement.classList.toggle("completed");
-    updateCount();
-    applyFilter();
-  });
+  for (let i = 0; i < todos.length; i++) {
+    let item = todos[i];
 
-  let deleteBtn = document.createElement("button");
-  deleteBtn.type = "button";
-  deleteBtn.classList.add("delete-btn");
-  deleteBtn.textContent = "삭제";
+    if (currentFilter === "active" && item.completed) {
+      continue;
+    }
+    if (currentFilter === "completed" && !item.completed) {
+      continue;
+    }
 
-  deleteBtn.addEventListener("click", function () {
-    liElement.remove();
-    updateCount();
-  });
+    let liElement = document.createElement("li");
+    liElement.classList.add("todo-item");
+    if (item.completed) {
+      liElement.classList.add("completed");
+    }
 
-  liElement.append(span, deleteBtn);
+    let mainBox = document.createElement("div");
+    mainBox.classList.add("todo-main");
+
+    let badge = document.createElement("span");
+    badge.classList.add("priority-badge", "priority-" + item.priority);
+    badge.textContent = getPriorityLabel(item.priority);
+
+    let span = document.createElement("span");
+    span.classList.add("todo-text");
+    span.textContent = item.text;
+
+    mainBox.addEventListener("click", function () {
+      toggleTodo(item.id);
+    });
+
+    let deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.classList.add("delete-btn");
+    deleteBtn.textContent = "삭제";
+
+    deleteBtn.addEventListener("click", function () {
+      deleteTodo(item.id);
+    });
+
+    mainBox.append(badge, span);
+    liElement.append(mainBox, deleteBtn);
+    listEl.append(liElement);
+  }
+
+  updateCount();
 }
 
 // 할 일 추가
 function addTodo() {
   let input = document.querySelector("#todoInput");
+  let prioritySelect = document.querySelector("#prioritySelect");
   let text = input.value.trim();
 
   if (text === "") {
@@ -83,17 +163,28 @@ function addTodo() {
     return;
   }
 
-  let newItem = document.createElement("li");
-  setupTodoItem(newItem, text);
+  let newTodo = {
+    id: Date.now(),
+    text: text,
+    priority: prioritySelect.value,
+    completed: false
+  };
 
-  document.querySelector("#todoList").append(newItem);
+  todos.push(newTodo);
+  saveTodos();
+  renderTodos();
 
   input.value = "";
-  updateCount();
-  applyFilter();
+  prioritySelect.value = "medium";
+  input.focus();
 }
 
-// Enter 키로도 추가 가능하게 설정
+// 추가 버튼 및 Enter 키 이벤트 연결
+let addBtn = document.querySelector("#addBtn");
+addBtn.addEventListener("click", function () {
+  addTodo();
+});
+
 let todoInput = document.querySelector("#todoInput");
 todoInput.addEventListener("keydown", function (event) {
   if (event.key === "Enter") {
@@ -110,17 +201,11 @@ for (let i = 0; i < filterButtons.length; i++) {
     }
     filterButtons[i].classList.add("active");
     currentFilter = filterButtons[i].dataset.filter;
-    applyFilter();
+    renderTodos();
   });
 }
 
-// 초기 항목 세팅
-let initialItems = document.querySelectorAll("#todoList li");
-for (let i = 0; i < initialItems.length; i++) {
-  let currentText = initialItems[i].textContent;
-  setupTodoItem(initialItems[i], currentText);
-}
-
+// 초기 실행
+loadTodos();
 renderTodayDate();
-updateCount();
-applyFilter();
+renderTodos();
