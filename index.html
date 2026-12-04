@@ -32,10 +32,13 @@
 
         <div class="status-bar">
           <p id="todoCount" class="count-text">전체 0개 / 완료 0개</p>
-          <div class="filter-group" role="group" aria-label="일정 필터">
-            <button type="button" class="filter-btn active" data-filter="all">전체</button>
-            <button type="button" class="filter-btn" data-filter="active">진행중</button>
-            <button type="button" class="filter-btn" data-filter="completed">완료</button>
+          <div class="action-controls">
+            <div class="filter-group" role="group" aria-label="일정 필터">
+              <button type="button" class="filter-btn active" data-filter="all">전체</button>
+              <button type="button" class="filter-btn" data-filter="active">진행중</button>
+              <button type="button" class="filter-btn" data-filter="completed">완료</button>
+            </div>
+            <button id="resetBtn" type="button">전체 초기화</button>
           </div>
         </div>
       </section>
@@ -44,10 +47,6 @@
         <ul id="todoList" class="todo-list"></ul>
       </section>
     </main>
-
-    <script src="./script.js"></script>
-  </body>
-</html>
 
     <script src="./script.js"></script>
   </body>

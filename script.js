@@ -3,7 +3,7 @@ const STORAGE_KEY = "todoPlannerItems_v1";
 let currentFilter = "all";
 let todos = [];
 
-// 기본 초기 할 일 (localStorage가 비어 있을 때만 사용)
+// 기본 초기 할 일 (최초 1회 기본 샘플로만 활용)
 const defaultTodos = [
   { id: 1, text: "JavaScript 공부하기", priority: "high", completed: false },
   { id: 2, text: "과제 제출하기", priority: "medium", completed: false }
@@ -29,17 +29,17 @@ function saveTodos() {
 function loadTodos() {
   let saved = localStorage.getItem(STORAGE_KEY);
 
+  // 키 자체가 없는 경우: 빈 배열로 시작 (초기화 후 새로고침 시 빈 상태 유지)
   if (saved === null) {
-    todos = defaultTodos.slice();
-    saveTodos();
+    todos = [];
     return;
   }
 
   try {
     let parsed = JSON.parse(saved);
-    todos = Array.isArray(parsed) ? parsed : defaultTodos.slice();
+    todos = Array.isArray(parsed) ? parsed : [];
   } catch (error) {
-    todos = defaultTodos.slice();
+    todos = [];
   }
 }
 
@@ -59,7 +59,7 @@ function renderTodayDate() {
   badge.textContent = month + "월 " + date + "일 (" + dayName + ") 일정";
 }
 
-// 전체 / 완료 개수 갱신 (필터와 무관하게 전체 todos 기준)
+// 전체 / 완료 개수 갱신
 function updateCount() {
   let total = todos.length;
   let completed = 0;
@@ -96,6 +96,18 @@ function deleteTodo(id) {
   }
   todos = nextTodos;
   saveTodos();
+  renderTodos();
+}
+
+// 전체 초기화 실행
+function resetTodos() {
+  let confirmed = confirm("모든 할 일을 삭제하고 초기화하시겠습니까?");
+  if (!confirmed) {
+    return;
+  }
+
+  todos = [];
+  localStorage.removeItem(STORAGE_KEY);
   renderTodos();
 }
 
@@ -192,6 +204,12 @@ todoInput.addEventListener("keydown", function (event) {
   }
 });
 
+// 전체 초기화 버튼 이벤트 연결
+let resetBtn = document.querySelector("#resetBtn");
+resetBtn.addEventListener("click", function () {
+  resetTodos();
+});
+
 // 필터 버튼 클릭 이벤트 연결
 let filterButtons = document.querySelectorAll(".filter-btn");
 for (let i = 0; i < filterButtons.length; i++) {
@@ -205,7 +223,13 @@ for (let i = 0; i < filterButtons.length; i++) {
   });
 }
 
-// 초기 실행
-loadTodos();
+// 초기 실행 (아예 처음 방문해서 키가 없는 경우에만 기본 샘플 2개 세팅)
+if (localStorage.getItem(STORAGE_KEY) === null) {
+  todos = defaultTodos.slice();
+  saveTodos();
+} else {
+  loadTodos();
+}
+
 renderTodayDate();
 renderTodos();
